@@ -13,5 +13,9 @@ int main(void)
 
     print(stack_top);
 
+    merge_sort(&stack_top);
+
+    print(stack_top);
+
     return 0;
 }
