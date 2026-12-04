@@ -1,14 +1,21 @@
 #ifndef STACK_H
 #define STACK_H
 
-typedef struct Node {
+#include <stddef.h>
+
+typedef struct Node
+{
     int value;
     struct Node *next_node;
 } Node;
 
-void push(Node **address_of_stack_top, int new_value);
-void pop(Node **address_of_stack_top);
+int push(Node **stack_top, int new_value);
+int pop(Node **stack_top, int *value);
+int peek(Node *stack_top, int *value);
+int is_empty(Node *stack_top);
+size_t size(Node *stack_top);
+int move_top(Node **source_top, Node **destination_top);
 void print(Node *current_node);
-void clear(Node **address_of_stack_top);
+void clear(Node **stack_top);
 
 #endif

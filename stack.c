@@ -3,30 +3,81 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-
-void push(Node **address_of_stack_top, int new_value)
+int push(Node **stack_top, int new_value)
 {
     Node *new_node = malloc(sizeof(Node));
 
     if (new_node == NULL)
-        return;
+        return 0;
 
     new_node->value = new_value;
-    new_node->next_node = *address_of_stack_top;
+    new_node->next_node = *stack_top;
 
-    *address_of_stack_top = new_node;
+    *stack_top = new_node;
+
+    return 1;
 }
 
-void pop(Node **address_of_stack_top)
+int pop(Node **stack_top, int *value)
 {
-    if (*address_of_stack_top == NULL)
-        return;
+    if (*stack_top == NULL)
+        return 0;
 
-    Node *old_top_node = *address_of_stack_top;
+    Node *old_top_node = *stack_top;
 
-    *address_of_stack_top = old_top_node->next_node;
+    *value = old_top_node->value;
+
+    *stack_top = old_top_node->next_node;
 
     free(old_top_node);
+
+    return 1;
+}
+
+int peek(Node *stack_top, int *value)
+{
+    if (stack_top == NULL)
+        return 0;
+
+    *value = stack_top->value;
+
+    return 1;
+}
+
+int is_empty(Node *stack_top)
+{
+    return stack_top == NULL;
+}
+
+size_t size(Node *stack_top)
+{
+    size_t count = 0;
+
+    while (stack_top != NULL)
+    {
+        count++;
+        stack_top = stack_top->next_node;
+    }
+
+    return count;
+}
+
+int move_top(Node **source_top, Node **destination_top)
+{
+    if (source_top == destination_top)
+        return !is_empty(*source_top);
+
+    int value;
+
+    if (!peek(*source_top, &value))
+        return 0;
+
+    if (!push(destination_top, value))
+        return 0;
+
+    pop(source_top, &value);
+
+    return 1;
 }
 
 void print(Node *current_node)
@@ -41,10 +92,11 @@ void print(Node *current_node)
     printf("\n");
 }
 
-void clear(Node **address_of_stack_top)
+void clear(Node **stack_top)
 {
-    while (*address_of_stack_top != NULL)
+    int value;
+
+    while (pop(stack_top, &value))
     {
-        pop(address_of_stack_top);
     }
 }
