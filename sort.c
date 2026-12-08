@@ -2,117 +2,105 @@
 
 #include <stddef.h>
 
-void insertion_sort(Node **address_of_stack_top)
+void insertion_sort(Node **stack_top)
 {
-    Node *unsorted_top = *address_of_stack_top;
     Node *sorted_top = NULL;
+    Node *temporary_top = NULL;
 
-    while (unsorted_top != NULL)
+    int value;
+    int sorted_value;
+
+    while (pop(stack_top, &value))
     {
-        Node *node_to_insert = unsorted_top;
-        unsorted_top = unsorted_top->next_node;
 
-        if (sorted_top == NULL ||
-            node_to_insert->value < sorted_top->value)
+        while (peek(sorted_top, &sorted_value) &&
+               sorted_value <= value)
         {
-            node_to_insert->next_node = sorted_top;
-            sorted_top = node_to_insert;
+            move_top(&sorted_top, &temporary_top);
         }
-        else
+
+        push(&sorted_top, value);
+
+        while (!is_empty(temporary_top))
         {
-            Node *current_node = sorted_top;
-
-            while (current_node->next_node != NULL &&
-                   current_node->next_node->value <= node_to_insert->value)
-            {
-                current_node = current_node->next_node;
-            }
-
-            node_to_insert->next_node = current_node->next_node;
-            current_node->next_node = node_to_insert;
+            move_top(&temporary_top, &sorted_top);
         }
     }
 
-    *address_of_stack_top = sorted_top;
+    *stack_top = sorted_top;
 }
 
-Node *split(Node *address_of_stack_top)
+Node *split(Node **stack_top, size_t count)
 {
-    if (address_of_stack_top == NULL || address_of_stack_top->next_node == NULL)
-        return NULL;
+    Node *right = NULL;
+    Node *temporary_top = NULL;
 
-    Node *slow = address_of_stack_top;
-    Node *fast = address_of_stack_top->next_node;
-
-    while (fast != NULL && fast->next_node != NULL)
+    for (size_t i = 0; i < count / 2; i++)
     {
-        slow = slow->next_node;
-        fast = fast->next_node->next_node;
+        move_top(stack_top, &temporary_top);
     }
 
-    Node *right = slow->next_node;
-    slow->next_node = NULL;
+    right = *stack_top;
+    *stack_top = NULL;
+
+    while (!is_empty(temporary_top))
+    {
+        move_top(&temporary_top, stack_top);
+    }
 
     return right;
 }
 
 Node *merge(Node *left, Node *right)
 {
-    if (left == NULL)
-        return right;
-    if (right == NULL)
-        return left;
-
+    Node *temporary_top = NULL;
     Node *result = NULL;
-    Node *tail = NULL;
 
-    if (left->value <= right->value)
-    {
-        result = left;
-        left = left->next_node;
-    }
-    else
-    {
-        result = right;
-        right = right->next_node;
-    }
+    int left_value;
+    int right_value;
 
-    tail = result;
-
-    while (left != NULL && right != NULL)
+    while (peek(left, &left_value) &&
+           peek(right, &right_value))
     {
-        if (left->value <= right->value)
+        if (left_value <= right_value)
         {
-            tail->next_node = left;
-            left = left->next_node;
+            move_top(&left, &temporary_top);
         }
         else
         {
-            tail->next_node = right;
-            right = right->next_node;
+            move_top(&right, &temporary_top);
         }
-        tail = tail->next_node;
     }
 
-    if (left != NULL)
+    while (!is_empty(left))
     {
-        tail->next_node = left;
+        move_top(&left, &temporary_top);
     }
-    else
+
+    while (!is_empty(right))
     {
-        tail->next_node = right;
+        move_top(&right, &temporary_top);
+    }
+
+    while (!is_empty(temporary_top))
+    {
+        move_top(&temporary_top, &result);
     }
 
     return result;
 }
 
-void merge_sort(Node **address_of_stack_top)
+void merge_sort(Node **stack_top)
 {
-    if (*address_of_stack_top == NULL || (*address_of_stack_top)->next_node == NULL)
+    size_t count = size(*stack_top);
+
+    if (count <= 1)
         return;
 
-    Node *right = split(*address_of_stack_top);
-    merge_sort(address_of_stack_top);
+    Node *right = split(stack_top, count);
+
+    merge_sort(stack_top);
     merge_sort(&right);
-    *address_of_stack_top = merge(*address_of_stack_top, right);
+
+    *stack_top = merge(*stack_top, right);
 }
