@@ -64,32 +64,43 @@ size_t size(Node *stack_top)
 
 int move_top(Node **source_top, Node **destination_top)
 {
+    if (is_empty(*source_top))
+        return 0;
+
     if (source_top == destination_top)
-        return !is_empty(*source_top);
+        return 1;
 
-    int value;
+    Node *node = *source_top;
 
-    if (!peek(*source_top, &value))
-        return 0;
+    *source_top = node->next_node;
 
-    if (!push(destination_top, value))
-        return 0;
+    node->next_node = *destination_top;
 
-    pop(source_top, &value);
+    *destination_top = node;
 
     return 1;
 }
 
-void print(Node *current_node)
+void reverse(Node **stack_top)
+{
+    Node *tmp_stack = NULL;
+
+    while (move_top(stack_top, &tmp_stack))
+    {
+    }
+
+    *stack_top = tmp_stack;
+}
+
+void print_to(FILE *file, Node *current_node)
 {
     while (current_node != NULL)
     {
-        printf("%d ", current_node->value);
-
+        fprintf(file, "%d ", current_node->value);
         current_node = current_node->next_node;
     }
 
-    printf("\n");
+    fprintf(file, "\n");
 }
 
 void clear(Node **stack_top)

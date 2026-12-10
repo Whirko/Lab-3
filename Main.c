@@ -1,10 +1,14 @@
-#include <stddef.h>
+#define _POSIX_C_SOURCE 200809L
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "stack.h"
 #include "sort.h"
+#include "file_io.h"
+
+
 
 void clear_input_buffer(void)
 {
@@ -23,27 +27,23 @@ void clear_input_buffer(void)
 
 int read_row(Node **stack_top)
 {
-    char input[256], *p = input;
+    char *input = NULL;
+    size_t capacity = 0;
     int tmp_element;
     int n;
 
-    if (!fgets(input, sizeof(input), stdin))
-        return 0;
-
-    if (!strchr(input, '\n'))
+    if (getline(&input, &capacity, stdin) < 0)
     {
-        clear_input_buffer();
+        free(input);
         return 0;
     }
 
-    for (int i = 0; input[i]; i++)
-    {
-        if (input[i] == '\n')
-            input[i] = '\0';
-    }
+    input[strcspn(input, "\n")] = '\0';
+    char *p = input;
 
     if (*p == '\0')
     {
+        free(input);
         return 0;
     }
 
@@ -57,16 +57,20 @@ int read_row(Node **stack_top)
         if (*p && *p != ' ')
             return 0;
 
-        push(stack_top, tmp_element);
+        if (!push(stack_top, tmp_element))
+        {
+            puts("Ошибка с памятью");
+            return 0;
+        }
 
         while (*p == ' ')
             p++;
     }
-    
+
     return 1;
 }
 
-int input_from_user(Node **stack_top)
+void input_from_user(Node **stack_top)
 {
 
     printf("Введите числа: ");
@@ -77,60 +81,91 @@ int input_from_user(Node **stack_top)
         {
             break;
         }
-        printf("Ошибка, повторите ввод: ");
-        clear(stack_top);
-    }
 
-    return 1;
+        clear(stack_top);
+
+        if (feof(stdin))
+        {
+            puts("\nВыход из программы.");
+            exit(0);
+        }
+
+        printf("Ошибка, повторите ввод: ");
+    }
 }
 
-int get_int_from_user(void)
+int get_choice_from_user(int *value)
 {
     int number;
     char check;
 
-    if (scanf("%d%c", &number, &check) != 2)
+    if (scanf("%d%c", &number, &check) != 2 || check != '\n')
     {
         clear_input_buffer();
-        return -1;
+        return 0;
     }
-    if (check != '\n')
+    if (number != 1 && number != 2 && number != 0)
     {
-        clear_input_buffer();
-        return -1;
+        return 0;
     }
-    return number;
+    *value = number;
+    return 1;
 }
 
-int main(void)
+int main(int argc, char *argv[])
 {
     Node *stack_top = NULL;
     int choice;
+
+    if (argc == 3 && strcmp(argv[1], "--file") == 0)
+    {
+        if (!file_read(argv[2]))
+        {
+            puts("Ошибка чтения файла.");
+            return 1;
+        }
+
+        return 0;
+    }
+
+    if (argc != 1)
+    {
+        puts("Некорректные аргументы.");
+        return 1;
+    }
 
     while (1)
     {
         puts("\n---------------------------------");
         puts("1) Сортировка прямым включением");
         puts("2) Сортировка слиянием");
-        puts("0 Выход");
+        puts("0) Выход");
 
         printf("\nВыберите действие: ");
 
-        choice = get_int_from_user();
-
-        if (choice == 0)
-            break;
-
-        if (choice != 1 && choice != 2)
+        if (!get_choice_from_user(&choice))
         {
             puts("Некорректный выбор.");
             continue;
         }
 
+        if (choice == 0)
+        {
+            return 0;
+        }
+
         input_from_user(&stack_top);
+        reverse(&stack_top);
 
         printf("\n\nИсходные данные: ");
-        print(stack_top);
+        print_to(stdout, stack_top);
+
+        if (!file_write("result.txt", stack_top, "w"))
+        {
+            puts("Ошибка записи файла.");
+            clear(&stack_top);
+            continue;
+        }
 
         switch (choice)
         {
@@ -144,10 +179,13 @@ int main(void)
         }
 
         printf("\nДанные после сортировки: ");
-        print(stack_top);
+        print_to(stdout, stack_top);
+
+        if (!file_write("result.txt", stack_top, "a"))
+        {
+            puts("Ошибка записи файла.");
+        }
 
         clear(&stack_top);
     }
-
-    return 0;
 }

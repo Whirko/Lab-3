@@ -10,16 +10,15 @@ void insertion_sort(Node **stack_top)
     int value;
     int sorted_value;
 
-    while (pop(stack_top, &value))
+    while (peek(*stack_top, &value))
     {
-
         while (peek(sorted_top, &sorted_value) &&
                sorted_value <= value)
         {
             move_top(&sorted_top, &temporary_top);
         }
 
-        push(&sorted_top, value);
+        move_top(stack_top, &sorted_top);
 
         while (!is_empty(temporary_top))
         {
@@ -54,7 +53,6 @@ Node *split(Node **stack_top, size_t count)
 Node *merge(Node *left, Node *right)
 {
     Node *temporary_top = NULL;
-    Node *result = NULL;
 
     int left_value;
     int right_value;
@@ -82,12 +80,9 @@ Node *merge(Node *left, Node *right)
         move_top(&right, &temporary_top);
     }
 
-    while (!is_empty(temporary_top))
-    {
-        move_top(&temporary_top, &result);
-    }
+    reverse(&temporary_top);
 
-    return result;
+    return temporary_top;
 }
 
 void merge_sort(Node **stack_top)
