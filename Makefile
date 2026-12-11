@@ -1,4 +1,4 @@
-CFLAGS = -std=c11 -Wall -Wextra -pedantic
+CFLAGS = -Wall -Wextra
 
 program: Main.o stack.o sort.o file_io.o
 	gcc -o program Main.o stack.o sort.o file_io.o

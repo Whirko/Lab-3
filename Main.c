@@ -3,12 +3,11 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <limits.h>
 
 #include "stack.h"
 #include "sort.h"
 #include "file_io.h"
-
-
 
 void clear_input_buffer(void)
 {
@@ -29,44 +28,54 @@ int read_row(Node **stack_top)
 {
     char *input = NULL;
     size_t capacity = 0;
-    int tmp_element;
-    int n;
+    long int tmp_element;
+    int chars_c;
 
     if (getline(&input, &capacity, stdin) < 0)
     {
         free(input);
+        clear_input_buffer();
         return 0;
     }
 
     input[strcspn(input, "\n")] = '\0';
-    char *p = input;
+    char *cursor = input;
 
-    if (*p == '\0')
+    if (*cursor == '\0')
     {
         free(input);
         return 0;
     }
 
-    while (*p)
+    while (*cursor)
     {
-        if (sscanf(p, "%d%n", &tmp_element, &n) != 1)
-            return 0;
-
-        p += n;
-
-        if (*p && *p != ' ')
-            return 0;
-
-        if (!push(stack_top, tmp_element))
+        if (sscanf(cursor, "%12ld%n", &tmp_element, &chars_c) != 1 ||
+            tmp_element < INT_MIN || tmp_element > INT_MAX)
         {
-            puts("Ошибка с памятью");
+            free(input);
             return 0;
         }
 
-        while (*p == ' ')
-            p++;
+        cursor += chars_c;
+
+        if (*cursor != '\0' && *cursor != ' ')
+        {
+            free(input);
+            return 0;
+        }
+
+        if (!push(stack_top, (int)tmp_element))
+        {
+            puts("Ошибка с памятью");
+            free(input);
+            return 0;
+        }
+
+        while (*cursor == ' ')
+            cursor++;
     }
 
+    free(input);
     return 1;
 }
 
@@ -104,7 +113,7 @@ int get_choice_from_user(int *value)
         clear_input_buffer();
         return 0;
     }
-    if (number != 1 && number != 2 && number != 0)
+    if (0 > number || number > 2)
     {
         return 0;
     }
